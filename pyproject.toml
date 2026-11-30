@@ -5,6 +5,9 @@ description = "Multimodal AI engine for structured payment evidence extraction"
 readme = "README.md"
 requires-python = ">=3.12.16,<3.13"
 dependencies = [
+    "datasets>=5.2.0",
+    "huggingface-hub>=2.5.0",
+    "pillow>=13.0.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
 ]

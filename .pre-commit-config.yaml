@@ -3,19 +3,19 @@ repos:
     hooks:
       - id: ruff-check
         name: Ruff lint
-        entry: uv run --locked ruff check --fix
+        entry: uv run --no-sync ruff check --fix
         language: system
         types: [python]
 
       - id: ruff-format
         name: Ruff format
-        entry: uv run --locked ruff format
+        entry: uv run --no-sync ruff format
         language: system
         types: [python]
 
       - id: pyright
         name: Pyright type checking
-        entry: uv run --locked pyright
+        entry: uv run --no-sync pyright
         language: system
         pass_filenames: false
         types: [python]
