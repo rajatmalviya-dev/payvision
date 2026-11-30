@@ -1,0 +1,40 @@
+# Python and virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Testing and quality tools
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# AI datasets and model artifacts
+data/raw/
+data/processed/
+artifacts/
+checkpoints/
+outputs/
+*.safetensors
+*.pt
+*.pth
+
+# Experiment tracking
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Operating system
+.DS_Store
+Thumbs.db

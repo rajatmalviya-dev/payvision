@@ -1,0 +1,77 @@
+[project]
+name = "payvision"
+version = "0.1.0"
+description = "Multimodal AI engine for structured payment evidence extraction"
+readme = "README.md"
+requires-python = ">=3.12.16,<3.13"
+dependencies = [
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+]
+
+[project.scripts]
+payvision = "payvision:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pip-audit>=2.10.1",
+    "pre-commit>=4.7.0",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+# -----------------------------------------
+# Code quality and formatting
+# -----------------------------------------
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# -----------------------------------------
+# Static type checking
+# -----------------------------------------
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+venvPath = "."
+venv = ".venv"
+
+# -----------------------------------------
+# Automated testing
+# -----------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "gpu: tests requiring an NVIDIA GPU",
+    "integration: integration tests",
+]
+
+# -----------------------------------------
+# Test coverage
+# -----------------------------------------
+
+[tool.coverage.run]
+source = ["payvision"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
