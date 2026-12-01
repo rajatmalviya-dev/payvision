@@ -39,23 +39,23 @@ jobs:
         run: uv lock --check
 
       - name: Install dependencies
-        run: uv sync --locked --extra cpu
+        run: uv sync --locked --extra cpu --group demo
 
       - name: Lint
-        run: uv run --locked --extra cpu ruff check .
+        run: uv run --locked --extra cpu --group demo ruff check .
 
       - name: Check formatting
-        run: uv run --locked --extra cpu ruff format --check .
+        run: uv run --locked --extra cpu --group demo ruff format --check .
 
       - name: Type checking
-        run: uv run --locked --extra cpu pyright
+        run: uv run --locked --extra cpu --group demo pyright
 
       - name: Unit tests
         run: >
-          uv run --locked --extra cpu pytest
+          uv run --locked --extra cpu --group demo pytest
           -m "not gpu and not integration"
           --cov=payvision
           --cov-report=term-missing
 
       - name: Dependency security audit
-        run: uv run --locked --extra cpu pip-audit
+        run: uv run --locked --extra cpu --group demo pip-audit
