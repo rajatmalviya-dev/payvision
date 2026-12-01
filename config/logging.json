@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "formatters": {
+    "standard": {
+      "format": "%(asctime)s %(levelname)s %(name)s %(message)s"
+    },
+    "structured": {
+      "format": "%(message)s"
+    }
+  },
+  "handlers": {
+    "console": {
+      "class": "logging.StreamHandler",
+      "formatter": "standard",
+      "stream": "ext://sys.stderr"
+    },
+    "application": {
+      "class": "logging.StreamHandler",
+      "formatter": "structured",
+      "stream": "ext://sys.stdout"
+    }
+  },
+  "loggers": {
+    "payvision": {
+      "handlers": ["application"],
+      "level": "INFO",
+      "propagate": false
+    },
+    "uvicorn": {
+      "handlers": ["console"],
+      "level": "INFO",
+      "propagate": false
+    }
+  },
+  "root": {
+    "handlers": ["console"],
+    "level": "WARNING"
+  }
+}

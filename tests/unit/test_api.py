@@ -2,7 +2,9 @@
 
 import io
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
@@ -225,3 +227,120 @@ def test_request_ids_are_unique(
     second = client.get("/health/live")
 
     assert first.headers["X-Request-ID"] != second.headers["X-Request-ID"]
+
+
+def test_operational_metrics(
+    client: TestClient,
+    png_bytes: bytes,
+) -> None:
+    response = client.post(
+        "/v1/receipts/extract",
+        content=png_bytes,
+        headers={"Content-Type": "image/png"},
+    )
+
+    assert response.status_code == 200
+
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+
+    assert (
+        "payvision_http_requests_total"
+        '{route="/v1/receipts/extract",status="200"} 1.0' in response.text
+    )
+
+    assert "payvision_http_request_duration_seconds_bucket" in response.text
+
+
+def test_concurrent_request_backpressure(
+    png_bytes: bytes,
+) -> None:
+    entered = Event()
+    release = Event()
+
+    class BlockingEngine(FakeEngine):
+        def extract(
+            self,
+            image: Image.Image,
+            *,
+            mode: InferenceMode,
+        ) -> ExtractionDecision:
+            entered.set()
+
+            if not release.wait(timeout=10):
+                raise RuntimeError("Test synchronization timed out")
+
+            return super().extract(
+                image,
+                mode=mode,
+            )
+
+    app = create_app(
+        Settings(),
+        engine_factory=lambda _: BlockingEngine(),
+    )
+
+    with (
+        TestClient(app) as client,
+        ThreadPoolExecutor(max_workers=1) as executor,
+    ):
+
+        def send_request():
+            return client.post(
+                "/v1/receipts/extract",
+                content=png_bytes,
+                headers={"Content-Type": "image/png"},
+            )
+
+        first = executor.submit(send_request)
+
+        try:
+            assert entered.wait(timeout=5)
+
+            second = send_request()
+
+            assert second.status_code == 503
+            assert second.headers["Retry-After"] == "5"
+
+            assert second.json() == {"detail": "Inference service busy"}
+
+            # Health checks must remain responsive.
+            health = client.get("/health/live")
+            assert health.status_code == 200
+
+        finally:
+            release.set()
+
+        assert first.result(timeout=10).status_code == 200
+
+        # Admission capacity must recover.
+        assert send_request().status_code == 200
+
+        metrics = client.get("/metrics")
+
+        assert (
+            "payvision_http_requests_total"
+            '{route="/v1/receipts/extract",status="503"} 1.0' in metrics.text
+        )
+
+
+def test_admission_released_after_invalid_input(
+    client: TestClient,
+    png_bytes: bytes,
+) -> None:
+    invalid = client.post(
+        "/v1/receipts/extract",
+        content=b"corrupted image",
+        headers={"Content-Type": "image/png"},
+    )
+
+    assert invalid.status_code == 422
+
+    valid = client.post(
+        "/v1/receipts/extract",
+        content=png_bytes,
+        headers={"Content-Type": "image/png"},
+    )
+
+    assert valid.status_code == 200

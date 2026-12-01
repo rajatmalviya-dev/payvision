@@ -1,5 +1,6 @@
 """PayVision REST inference API."""
 
+import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -11,6 +12,7 @@ from uuid import uuid4
 import anyio
 from fastapi import FastAPI, HTTPException, Request, Response
 from PIL import Image
+from prometheus_client import CONTENT_TYPE_LATEST
 
 from payvision.config import Settings
 from payvision.image_input import decode_image, read_image_body
@@ -18,6 +20,7 @@ from payvision.inference_policy import (
     ExtractionDecision,
     InferenceMode,
 )
+from payvision.observability import ServiceMetrics
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +55,7 @@ def create_app(
     """Create a configurable and testable API application."""
 
     config = settings if settings is not None else Settings()
+    metrics = ServiceMetrics()
 
     @asynccontextmanager
     async def lifespan(
@@ -89,21 +93,55 @@ def create_app(
         request.state.request_id = request_id
 
         start = perf_counter()
+        status_code = 500
 
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
 
-        response.headers["X-Request-ID"] = request_id
+            status_code = response.status_code
+            response.headers["X-Request-ID"] = request_id
 
-        logger.info(
-            "request_id=%s method=%s path=%s status=%s latency_ms=%.2f",
-            request_id,
-            request.method,
-            request.url.path,
-            response.status_code,
-            (perf_counter() - start) * 1000,
+            return response
+
+        finally:
+            duration = perf_counter() - start
+
+            route = getattr(
+                request.scope.get("route"),
+                "path",
+                "unmatched",
+            )
+
+            if route != "/metrics":
+                metrics.record(
+                    route=route,
+                    status=status_code,
+                    duration=duration,
+                )
+
+                logger.info(
+                    json.dumps(
+                        {
+                            "event": "http_request",
+                            "request_id": request_id,
+                            "route": route,
+                            "status": status_code,
+                            "latency_ms": round(duration * 1000, 2),
+                        }
+                    )
+                )
+
+    @application.get(
+        "/metrics",
+        include_in_schema=False,
+    )
+    async def operational_metrics() -> Response:
+        return Response(
+            content=metrics.render(),
+            headers={
+                "Content-Type": CONTENT_TYPE_LATEST,
+            },
         )
-
-        return response
 
     @application.get("/health/live")
     async def liveness() -> dict[str, str]:
@@ -187,9 +225,13 @@ def create_app(
 
                 except Exception as exc:
                     logger.error(
-                        "inference_failed request_id=%s error_type=%s",
-                        request.state.request_id,
-                        type(exc).__name__,
+                        json.dumps(
+                            {
+                                "event": "inference_failed",
+                                "request_id": request.state.request_id,
+                                "error_type": type(exc).__name__,
+                            }
+                        )
                     )
 
                     raise HTTPException(
