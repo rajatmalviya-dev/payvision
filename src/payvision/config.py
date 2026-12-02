@@ -20,6 +20,8 @@ class Settings(BaseSettings):
 
     adapter_dir: Path = Path("artifacts/smolvlm-lora-v1")
 
+    release_dir: Path | None = None
+
     max_upload_bytes: int = Field(
         default=10 * 1024 * 1024,
         gt=0,

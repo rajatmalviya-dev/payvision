@@ -139,6 +139,29 @@ EXPOSE 8000
 
 CMD ["uvicorn", "payvision.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--log-config", "config/logging.json", "--no-access-log"]
 
+
+# Self-contained, verified model deployment image.
+# Model artifacts are supplied through named build contexts.
+FROM api AS api-release
+
+COPY --from=model_bundle --chown=0:0 \
+    / /opt/payvision-release/
+
+COPY --from=release_notices --chown=0:0 \
+    /THIRD_PARTY_NOTICES.md /opt/payvision-notices/
+
+COPY --from=release_notices --chown=0:0 \
+    /licences/ /opt/payvision-notices/licences/
+
+ENV PAYVISION_RELEASE_DIR=/opt/payvision-release \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+# Verify the packaged model using the non-root runtime user,
+# without permitting network access during verification.
+RUN --network=none python -c \
+    "from pathlib import Path; from payvision.model_integrity import verify_model_release; verify_model_release(Path('/opt/payvision-release')); print('PASS: Packaged model release verified')"
+
 # ---------------------------------------------------------
 # Frontend runtime
 # ---------------------------------------------------------

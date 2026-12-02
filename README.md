@@ -535,6 +535,48 @@ Training and evaluation experiments are tracked using
 MLflow, including model configuration, extraction metrics,
 latency and resource measurements.
 
+
+## Verified Model Deployment
+
+PayVision supports a self-contained CPU deployment
+image containing a pinned foundation model and
+fine-tuned LoRA adapter.
+
+The deployment implementation includes:
+
+- Versioned model release manifests.
+- SHA-256 verification of all 15 model artifacts.
+- Fail-closed model integrity validation.
+- Offline model loading and inference.
+- Non-root container execution.
+- Runtime-user-non-writable model artifacts.
+- SPDX SBOM and vulnerability security gates.
+
+### Deployment Validation Results
+
+| Measurement | Observed result |
+|---|---:|
+| Network-isolated inference | 3/3 successful |
+| Mean standard CPU inference | 19.79 s |
+| Agreement-checked CPU inference | 36.83 s |
+| Peak container memory | 2.81 GiB |
+| Container memory limit | 6 GiB |
+| OOM events | 0 |
+| Graceful shutdown | Passed |
+| Critical/high vulnerability gate | Passed |
+
+These results were obtained from local smoke tests
+using a single public receipt under Docker resource
+constraints. They are not production load-test results.
+
+For implementation details, model provenance,
+deployment instructions and security evidence, see:
+
+- [Model Release Engineering](docs/model-release.md)
+- [Container Security](docs/security-hardening.md)
+- [Approved Release Manifest](docs/model-releases/payvision-v1/release-manifest.json)
+- [Third-Party Notices](docs/model-releases/payvision-v1/THIRD_PARTY_NOTICES.md)
+
 ## Cloud deployment roadmap
 
 The planned deployment platform is Microsoft Azure.
@@ -543,7 +585,8 @@ The proposed architecture includes:
 
 - Azure Container Apps for CPU inference and frontend hosting.
 - Azure Container Registry for container images.
-- Managed model artifact delivery.
+- Versioned model artifacts embedded in the inference image.
+- Immutable container image references for deployment.
 - Internal inference API ingress.
 - Authenticated external frontend access.
 - Managed identities and workload identity federation.
@@ -559,7 +602,10 @@ supported resource configurations and cost verification.
 
 No Azure deployment has been completed yet.
 
+
 ## Project status
+
+### AI and machine learning
 
 - [x] Engineering foundation
 - [x] Dataset inspection and validation
@@ -570,20 +616,44 @@ No Azure deployment has been completed yet.
 - [x] Experiment tracking
 - [x] Deterministic inference policy
 - [x] Reusable inference engine
+
+### Application engineering
+
 - [x] FastAPI inference service
 - [x] Application observability
 - [x] Streamlit demonstration interface
 - [x] Automated Python CI
 - [x] Docker containerization
-- [x] Local container security validation
 - [x] Containerized inference smoke tests
 - [x] Initial resource profiling
-- [ ] Automated container CI
-- [ ] Container vulnerability scanning
-- [ ] Software Bill of Materials
-- [ ] Managed model artifact distribution
-- [ ] Azure deployment
+
+### Security and MLOps
+
+- [x] Automated container CI
+- [x] Hardened non-root container runtimes
+- [x] Container vulnerability scanning
+- [x] Software Bill of Materials (SBOM)
+- [x] Automated critical/high vulnerability gates
+- [x] Versioned model release packaging
+- [x] Model artifact integrity verification
+- [x] Model tamper-detection tests
+- [x] Self-contained model deployment image
+- [x] Network-isolated inference validation
+- [x] Resource-constrained container validation
+- [x] Local release image security assessment
+- [ ] Automated model release distribution
+- [ ] Automated release-image build and deployment pipeline
+- [ ] Comprehensive workload and concurrency testing
+
+### Cloud deployment and publication
+
+- [ ] Azure infrastructure provisioning
+- [ ] Azure Container Registry integration
+- [ ] Azure Container Apps deployment
+- [ ] Cloud authentication and access controls
+- [ ] Cloud monitoring and cost validation
 - [ ] Cloud deployment automation
+- [ ] Final repository publication review
 
 ## Limitations
 

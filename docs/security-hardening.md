@@ -231,3 +231,49 @@ verified before marking the workflow operational.
 PayVision is a portfolio and research implementation.
 It must not be represented as PCI DSS certified or approved
 for processing real payment card information.
+
+
+## 12. Self-Contained Model Release Security
+
+The PayVision v1 deployment image was assessed on
+2 December 2026 after successful network-isolated
+inference validation.
+
+The release image reported zero critical and zero high
+vulnerabilities. The critical/high security gate passed.
+
+The remaining 29 findings consisted of one medium,
+27 low and one unspecified-severity finding.
+
+### Residual Risk Review
+
+| Finding | Preliminary exposure assessment | Proposed treatment |
+|---|---|---|
+| CVE-2025-45582 (GNU Tar) | No direct archive extraction operations identified in first-party inference code. | Document and monitor upstream updates. |
+| CVE-2026-120666 (OpenSSL) | No direct AES-SIV operations identified in first-party inference code. | Monitor vendor and Debian remediation. |
+| Remaining low findings | No fixed package versions reported by the scanner at assessment time. | Track and reassess periodically. |
+
+The first-party source inspection included searches for
+tarfile, extractall, unpack_archive, AES-SIV and relevant
+OpenSSL encryption/decryption operations.
+
+No matching operations were identified in the
+application or frontend source.
+
+This inspection does not establish that transitive
+dependencies are unaffected.
+
+### Release Decision
+
+The image passed the local critical/high vulnerability
+gate and is eligible for further deployment preparation.
+
+External deployment remains subject to residual risk
+review, licensing review and cloud security validation.
+
+The local image assessment does not automatically apply
+to future rebuilt images.
+
+See [Model Release Engineering](model-release.md)
+for the release identity, deployment configuration,
+validation results and remaining limitations.

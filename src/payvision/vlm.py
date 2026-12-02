@@ -24,7 +24,10 @@ from payvision.model_contract import (
     parse_prediction,
     parse_simple_prediction,
 )
-from payvision.model_integrity import verify_adapter
+from payvision.model_integrity import (
+    verify_adapter,
+    verify_model_release,
+)
 
 DevicePreference = Literal["auto", "cpu", "cuda"]
 
@@ -37,8 +40,21 @@ class ReceiptInferenceEngine:
         adapter_dir: Path,
         *,
         device: DevicePreference = "auto",
+        release_dir: Path | None = None,
     ) -> None:
-        verify_adapter(adapter_dir)
+        offline = release_dir is not None
+
+        if release_dir is not None:
+            verify_model_release(release_dir)
+
+            model_source = str(release_dir / "base-model")
+            adapter_dir = release_dir / "adapter"
+            revision = None
+        else:
+            verify_adapter(adapter_dir)
+
+            model_source = MODEL_ID
+            revision = MODEL_REVISION
 
         if device == "auto":
             device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -55,15 +71,17 @@ class ReceiptInferenceEngine:
         self._lock = Lock()
 
         self._processor: Any = AutoProcessor.from_pretrained(
-            MODEL_ID,
-            revision=MODEL_REVISION,
+            model_source,
+            revision=revision,
+            local_files_only=offline,
             trust_remote_code=False,
             size={"longest_edge": PROCESSOR_LONGEST_EDGE},
         )
 
         base_model = AutoModelForMultimodalLM.from_pretrained(
-            MODEL_ID,
-            revision=MODEL_REVISION,
+            model_source,
+            revision=revision,
+            local_files_only=offline,
             dtype=self._dtype,
             attn_implementation="sdpa",
             use_safetensors=True,
@@ -74,6 +92,7 @@ class ReceiptInferenceEngine:
             base_model,
             str(adapter_dir),
             is_trainable=False,
+            local_files_only=offline,
         )
 
         self._model.eval()

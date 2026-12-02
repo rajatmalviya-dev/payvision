@@ -44,6 +44,7 @@ def build_engine(settings: Settings) -> InferenceEngine:
     return ReceiptInferenceEngine(
         settings.adapter_dir,
         device=settings.device,
+        release_dir=settings.release_dir,
     )
 
 

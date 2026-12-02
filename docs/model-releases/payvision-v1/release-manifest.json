@@ -1,0 +1,36 @@
+{
+  "adapter": {
+    "version": "smolvlm-lora-v1",
+    "weights_sha256": "dc0492f993eb0b96e5a4ce753a61ee54d73b8282aa795cc36c40d4daaba09a36"
+  },
+  "base_model": {
+    "license": "Apache-2.0",
+    "repo_id": "HuggingFaceTB/SmolVLM-500M-Instruct",
+    "revision": "753c1752602b5e739af7a7fa6947a635051897a3",
+    "weights_sha256": "d05b567eeaf534e83d375551f068ed57b5f52d37c657197f644af5ef9db091a2"
+  },
+  "files": {
+    "adapter/adapter_config.json": "de10ed0275ce5a4fbe05383a50a50036e98ead704f6672d368f4599ee2442f92",
+    "adapter/adapter_model.safetensors": "dc0492f993eb0b96e5a4ce753a61ee54d73b8282aa795cc36c40d4daaba09a36",
+    "adapter/training_manifest.json": "6646d189ce6378ef4c83ebfcf7060ac16e4a3e3e0f6e87471b0e0fdb40ae56f5",
+    "base-model/added_tokens.json": "74135b8664b56088c0006f1c8e848d79a8eba003411f72ebf1dc2ee96227be3a",
+    "base-model/chat_template.json": "12462caec000542ca1bb73cd0ba25aaf320d90335fc46731fa6a8355ea34bd26",
+    "base-model/config.json": "daacbbca6af3c34e50466c72aed2df4553a08084f6a0551d4ae420a241cb66c6",
+    "base-model/generation_config.json": "067a2a54e5f87162ecac6e0e911cc4665fc8f7f3324794ecbac0f76badb56636",
+    "base-model/merges.txt": "0b54e8aa4e53d5383e2e4bc635a56b43f9647f7b13832d5d9ecd8f82dac4f510",
+    "base-model/model.safetensors": "d05b567eeaf534e83d375551f068ed57b5f52d37c657197f644af5ef9db091a2",
+    "base-model/preprocessor_config.json": "6cb6e36d6fcb88ca1502c4a26750715dc3e7dedddc9a8f17b27d8d167d1457e7",
+    "base-model/processor_config.json": "e7bff42da73ae9eec9042ef20e066e11f1ee20f025358ff79131e3c0fb549b46",
+    "base-model/special_tokens_map.json": "aa0ff906077086dfa9734a7f97f68c825877a48f9468807be65504495cdeef09",
+    "base-model/tokenizer.json": "5ece781dc8d2b2f3e2f289ca0ae50b17cfc27dd27bfe7971bb8241e0b964331a",
+    "base-model/tokenizer_config.json": "8a68fb58021bc3df79d70f3d5fa79d2e709083872be1f6965cc9bcd12f3ba66a",
+    "base-model/vocab.json": "82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79"
+  },
+  "release_id": "payvision-v1",
+  "schema_version": 1,
+  "training_dataset": {
+    "license": "CC-BY-4.0",
+    "repo_id": "naver-clova-ix/cord-v2",
+    "revision": "7f0115a4b758a71d6473b8d085751692da2fef98"
+  }
+}
