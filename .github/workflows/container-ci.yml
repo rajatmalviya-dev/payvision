@@ -42,6 +42,7 @@ jobs:
             --tag payvision-frontend:ci \
             .
 
+
       - name: Validate API runtime
         run: |
           docker run --rm \
@@ -51,14 +52,44 @@ jobs:
             payvision-api:ci \
             -c '
           import os
+          import sys
+          import shutil
+          import importlib.util
+
           import torch
+          import transformers
+          import peft
+
           from payvision.api import app
 
+          # Validate Python runtime.
+          assert sys.version_info[:3] == (3, 12, 16)
+
+          # Validate non-root execution.
           assert os.getuid() == 10001
+
+          # Validate CPU-only inference environment.
           assert not torch.cuda.is_available()
           assert "+cpu" in torch.__version__
+
+          # Validate native PyTorch functionality.
+          x = torch.tensor([1.0, 2.0, 3.0])
+          assert x.sum().item() == 6.0
+
+          # Ensure build tools are absent at runtime.
+          assert shutil.which("uv") is None
+          assert shutil.which("uvx") is None
+          assert importlib.util.find_spec("pip") is None
+
+          # Validate application import.
           assert app is not None
 
+          print("Python:", sys.version)
+          print("Runtime UID:", os.getuid())
+          print("PyTorch:", torch.__version__)
+          print("Transformers:", transformers.__version__)
+          print("PEFT:", peft.__version__)
+          print("CUDA available:", torch.cuda.is_available())
           print("PASS: API runtime validated")
           '
 
@@ -71,15 +102,33 @@ jobs:
             payvision-frontend:ci \
             -c '
           import os
+          import sys
+          import shutil
           import importlib.util
+
           import streamlit
+          import httpx
           import payvision
 
+          # Validate Python runtime.
+          assert sys.version_info[:3] == (3, 12, 16)
+
+          # Validate non-root execution.
           assert os.getuid() == 10001
 
-          for package in ("torch", "transformers", "mlflow"):
+          # Ensure build tools are absent at runtime.
+          assert shutil.which("uv") is None
+          assert shutil.which("uvx") is None
+          assert importlib.util.find_spec("pip") is None
+
+          # Ensure heavyweight ML dependencies are excluded.
+          for package in ("torch", "transformers", "peft", "mlflow"):
               assert importlib.util.find_spec(package) is None, package
 
+          print("Python:", sys.version)
+          print("Runtime UID:", os.getuid())
+          print("Streamlit:", streamlit.__version__)
+          print("HTTPX:", httpx.__version__)
           print("PASS: Frontend runtime validated")
           '
 
@@ -87,3 +136,30 @@ jobs:
         run: |
           docker image ls payvision-api:ci
           docker image ls payvision-frontend:ci
+
+
+      - name: API container security gate
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/scout-action@4bbf17a9da65a7b5497361bb407e88cc9548f69c
+        with:
+          command: cves
+          image: local://payvision-api:ci
+          only-severities: critical,high
+          exit-code: true
+          write-comment: false
+          summary: true
+          dockerhub-user: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Frontend container security gate
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/scout-action@4bbf17a9da65a7b5497361bb407e88cc9548f69c
+        with:
+          command: cves
+          image: local://payvision-frontend:ci
+          only-severities: critical,high
+          exit-code: true
+          write-comment: false
+          summary: true
+          dockerhub-user: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}

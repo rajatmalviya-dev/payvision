@@ -465,6 +465,61 @@ outstanding.
 Only public or synthetic demonstration receipts should
 be submitted to the application.
 
+
+### Container Security and Supply Chain
+
+PayVision uses a hardened multi-stage container architecture
+based on Debian 13.8 slim, with separate build and runtime
+environments.
+
+Security controls include:
+
+- Digest-pinned container base images.
+- Locked Python dependencies.
+- Non-root container execution.
+- Removal of unnecessary runtime package management tools.
+- Separate inference and frontend dependency environments.
+- SPDX 2.3 software bills of materials.
+- Automated vulnerability security gates.
+- Model adapter integrity verification.
+
+#### Measured Security Improvements
+
+| Metric | Before | After |
+|---|---:|---:|
+| Distinct vulnerability IDs per image | 99 | 29 |
+| High-severity findings per image | 11 | 0 |
+| Critical findings per image | 0 | 0 |
+| API image disk usage | 1.95 GB | 1.87 GB |
+| Frontend image disk usage | 903 MB | 831 MB |
+
+The observed reduction in distinct vulnerability IDs was
+approximately 70.7%. Baseline and hardened assessments used
+different scan input methods.
+
+Existing SBOMs enabled vulnerability lookups in approximately
+two seconds per image.
+
+#### Security Evidence Collection
+
+Generate local SBOMs, vulnerability reports and image metadata:
+
+```bash
+./scripts/scan_images.sh
+```
+
+Reports are stored under `outputs/security/`.
+
+Docker Scout authentication is required.
+
+The local critical/high security gates have passed for both
+hardened images. Residual vulnerabilities remain subject to
+risk assessment.
+
+See the [Container Security and Supply Chain documentation](docs/security-hardening.md)
+for the complete assessment, release policy, performance
+measurements and known limitations.
+
 ## Observability
 
 The inference API provides:
