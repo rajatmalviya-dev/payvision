@@ -1,0 +1,89 @@
+name: Container CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container-build:
+    name: Build and validate containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build API image
+        run: |
+          docker build \
+            --target api \
+            --tag payvision-api:ci \
+            .
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            --target frontend \
+            --tag payvision-frontend:ci \
+            .
+
+      - name: Validate API runtime
+        run: |
+          docker run --rm \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --entrypoint python \
+            payvision-api:ci \
+            -c '
+          import os
+          import torch
+          from payvision.api import app
+
+          assert os.getuid() == 10001
+          assert not torch.cuda.is_available()
+          assert "+cpu" in torch.__version__
+          assert app is not None
+
+          print("PASS: API runtime validated")
+          '
+
+      - name: Validate frontend runtime
+        run: |
+          docker run --rm \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --entrypoint python \
+            payvision-frontend:ci \
+            -c '
+          import os
+          import importlib.util
+          import streamlit
+          import payvision
+
+          assert os.getuid() == 10001
+
+          for package in ("torch", "transformers", "mlflow"):
+              assert importlib.util.find_spec(package) is None, package
+
+          print("PASS: Frontend runtime validated")
+          '
+
+      - name: Report image sizes
+        run: |
+          docker image ls payvision-api:ci
+          docker image ls payvision-frontend:ci

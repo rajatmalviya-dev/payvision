@@ -1,0 +1,97 @@
+name: payvision
+
+services:
+  api:
+    image: payvision-api:0.1.0
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+
+    environment:
+      PAYVISION_DEVICE: cpu
+      PAYVISION_ADAPTER_DIR: /models/adapter
+      PAYVISION_MAX_UPLOAD_BYTES: "10485760"
+      PAYVISION_MAX_IMAGE_PIXELS: "12000000"
+      PAYVISION_UPLOAD_TIMEOUT_SECONDS: "15"
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      - type: bind
+        source: ./artifacts/smolvlm-lora-v1
+        target: /models/adapter
+        read_only: true
+        bind:
+          create_host_path: false
+
+      - hf-cache:/home/payvision/.cache/huggingface
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >
+          import urllib.request;
+          urllib.request.urlopen(
+          'http://127.0.0.1:8000/health/ready',
+          timeout=3).close()
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 180s
+
+    restart: unless-stopped
+
+  frontend:
+    image: payvision-frontend:0.1.0
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+
+    environment:
+      PAYVISION_API_URL: http://api:8000
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    depends_on:
+      api:
+        condition: service_healthy
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >
+          import urllib.request;
+          urllib.request.urlopen(
+          'http://127.0.0.1:8501/_stcore/health',
+          timeout=3).close()
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    restart: unless-stopped
+
+volumes:
+  hf-cache:
