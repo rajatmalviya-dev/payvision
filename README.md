@@ -603,6 +603,71 @@ supported resource configurations and cost verification.
 No Azure deployment has been completed yet.
 
 
+## Azure infrastructure
+
+PayVision includes a locally validated Azure deployment architecture
+implemented using modular Bicep templates.
+
+### Infrastructure capabilities
+
+- Azure Container Apps Consumption workload profile.
+- Standard Azure Container Registry.
+- Passwordless image pulls using managed identity.
+- Registry-scoped least-privilege RBAC.
+- Internal inference API ingress.
+- Microsoft Entra frontend authentication.
+- Explicit user authorization policy.
+- Immutable container image digest references.
+- Self-contained offline model releases.
+- Startup, readiness and liveness probes.
+- Scale-to-zero with bounded replica counts.
+- Fail-closed subscription financial preflight.
+
+### Infrastructure validation
+
+Run the infrastructure quality checks locally:
+
+```bash
+uv run --no-sync ruff check infra
+uv run --no-sync ruff format --check infra
+uv run --no-sync pyright infra
+
+uv run --no-sync pytest infra/tests \
+    -o addopts="" \
+    --strict-markers \
+    --strict-config \
+    -v
+```
+
+Azure CLI and Bicep CLI 0.49.2 are required for the
+infrastructure compilation tests.
+
+The infrastructure test suite contains 24 tests covering
+deployment configuration, security regression scenarios
+and subscription preflight policy.
+
+The dedicated Infrastructure CI workflow runs without Azure
+credentials, GPU hardware or model weights.
+
+### Deployment status
+
+The Azure infrastructure has been compiled and statically
+validated locally.
+
+Cloud deployment remains pending subscription financial
+approval and runtime validation.
+
+No production availability SLA, PCI DSS certification or
+zero-cost billing guarantee is claimed.
+
+### Operational documentation
+
+- [Azure deployment runbook](docs/azure-deployment-runbook.md)
+- [Azure architecture decision record](docs/adr/azure-container-apps-deployment.md)
+- [Model release documentation](docs/model-release.md)
+- [Container security hardening](docs/security-hardening.md)
+
+
 ## Project status
 
 ### AI and machine learning

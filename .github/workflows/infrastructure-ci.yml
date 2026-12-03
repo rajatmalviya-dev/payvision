@@ -1,0 +1,89 @@
+
+name: Infrastructure CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infrastructure-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  infrastructure-validation:
+    name: Infrastructure validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    env:
+      AZURE_BICEP_USE_BINARY_FROM_PATH: "false"
+      AZURE_CORE_COLLECT_TELEMETRY: "no"
+      BICEP_VERSION: "0.49.2"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.13.10"
+          enable-cache: false
+
+      - name: Install Python
+        run: uv python install 3.12.16
+
+      - name: Verify dependency lock
+        run: uv lock --check
+
+      - name: Install infrastructure test dependencies
+        run: uv sync --locked --only-group dev --python 3.12.16
+
+      - name: Verify Python environment
+        run: |
+          uv run --no-sync python -c \
+            "import sys; assert sys.version_info[:3] == (3, 12, 16); print(sys.version)"
+
+      - name: Verify Azure CLI
+        run: |
+          command -v az
+          az version
+
+      - name: Install pinned Bicep compiler
+        run: |
+          az bicep install --version "v${BICEP_VERSION}"
+
+          version="$(az bicep version)"
+          echo "$version"
+
+          if [[ "$version" != "Bicep CLI version ${BICEP_VERSION} "* ]]; then
+            echo "Unexpected Bicep compiler version"
+            exit 1
+          fi
+
+      - name: Infrastructure linting
+        run: uv run --no-sync ruff check infra
+
+      - name: Infrastructure formatting
+        run: uv run --no-sync ruff format --check infra
+
+      - name: Infrastructure static type analysis
+        run: uv run --no-sync pyright infra
+
+      - name: Compile and test infrastructure
+        run: |
+          uv run --no-sync pytest \
+            infra/tests \
+            -o addopts="" \
+            --strict-markers \
+            --strict-config \
+            -v \
+            --durations=5
